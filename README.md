@@ -1,0 +1,53 @@
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:8A2BE2,100:00D4FF&height=160&section=header&text=AI%20Lab&fontSize=48&fontColor=FFFFFF&fontAlignY=35&desc=Intelig%C3%AAncia%20Artificial%20%C2%B7%20Machine%20Learning%20%C2%B7%20Vis%C3%A3o%20Computacional&descSize=16&descAlignY=58&descColor=FFFFFF"/>
+
+<p align="center">
+  Laboratório central de Inteligência Artificial — implementações, experimentos e estudos reunidos por domínio.<br/>
+  De algoritmos clássicos a agentes com LLM em produção.
+</p>
+
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=python,cs,dotnet,ts,tensorflow&perline=9" />
+</p>
+
+---
+
+## 🗺️ Mapa do laboratório
+
+| Domínio | Projeto | Stack | O que demonstra |
+|---|---|---|---|
+| 🤖 **LLM Agents** | [Kart AI Coach](./llm-agents/kart-ai-coach) | TypeScript | Abstração multi-provider (Claude · Gemini · OpenAI), engenharia de prompt e análise de telemetria |
+| 🧮 **Machine Learning** | [Crypto Trend Predictor](./machine-learning/crypto-trend-predictor) | C# · ML.NET | Classificação multiclasse (alta/baixa/estável) treinada sobre dados de mercado |
+| 🧬 **Algoritmos Genéticos** | [Knapsack / Mochila](./genetic-algorithms/knapsack) | Python | AG com seleção por roleta, crossover e mutação para o Problema da Mochila |
+| 👁️ **Visão Computacional** | [Eye Controlled Mouse](./computer-vision/eye-controlled-mouse) | Python · OpenCV · MediaPipe | Controle do cursor por rastreamento ocular em tempo real |
+| 🧠 **Redes Neurais** | [Perceptron](./neural-networks/perceptron) | C# · Markdown | Fundamentos do perceptron — artigo técnico e didático |
+
+---
+
+## 🚀 IA em produção
+
+Parte da minha IA vive **dentro de produtos reais**, costurada na arquitetura do app. Aqui ficam as referências:
+
+- **[Copilot-kart](https://github.com/cardos0s/Copilot-kart)** — Coach de pilotagem com LLM + visão/telemetria para kart. O cérebro de IA dele está extraído em [`llm-agents/kart-ai-coach`](./llm-agents/kart-ai-coach).
+- **Aurora** *(privado)* — Assistente visual para pessoas cegas e com baixa visão, usando visão computacional.
+- **fluent-mirror-ai** *(privado)* — Aquisição de idiomas por voz com clonagem de voz.
+
+---
+
+## 📂 Como navegar
+
+Cada pasta de domínio tem seu próprio `README` com contexto, como rodar e os conceitos envolvidos. Os projetos são independentes — não há um build único do repositório.
+
+```
+ai-lab/
+├── llm-agents/          # Agentes e integrações com LLM
+├── machine-learning/    # Modelos supervisionados (ML.NET)
+├── genetic-algorithms/  # Otimização e meta-heurísticas
+├── computer-vision/     # OpenCV / MediaPipe
+└── neural-networks/     # Fundamentos de redes neurais
+```
+
+---
+
+<p align="center">
+  <b>Feito por <a href="https://github.com/cardos0s">Julia Cardoso</a></b> · Fundadora da Cortex Tech
+</p>

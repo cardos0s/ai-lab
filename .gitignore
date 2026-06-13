@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+*.user
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node / TS
+node_modules/
+
+# OS / editor
+.DS_Store
+.idea/
+.vs/
+*.swp
