@@ -20,6 +20,7 @@
 | 🧬 **Algoritmos Genéticos** | [Knapsack / Mochila](./genetic-algorithms/knapsack) | Python | AG com seleção por roleta, crossover e mutação para o Problema da Mochila |
 | 👁️ **Visão Computacional** | [Eye Controlled Mouse](./computer-vision/eye-controlled-mouse) | Python · OpenCV · MediaPipe | Controle do cursor por rastreamento ocular em tempo real |
 | 🧠 **Redes Neurais** | [Perceptron](./neural-networks/perceptron) | C# · Markdown | Fundamentos do perceptron — artigo técnico e didático |
+| 🎲 **Simulação** | [World Cup 2026](./simulation/worldcup-2026) | Python · NumPy | Previsão da Copa por modelo Elo + Monte Carlo (48 seleções) |
 
 ---
 
@@ -43,7 +44,8 @@ ai-lab/
 ├── machine-learning/    # Modelos supervisionados (ML.NET)
 ├── genetic-algorithms/  # Otimização e meta-heurísticas
 ├── computer-vision/     # OpenCV / MediaPipe
-└── neural-networks/     # Fundamentos de redes neurais
+├── neural-networks/     # Fundamentos de redes neurais
+└── simulation/          # Monte Carlo / modelos probabilísticos
 ```
 
 ---
