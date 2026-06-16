@@ -11,6 +11,17 @@
 
 ---
 
+## 🎓 Novo em IA? Comece pela trilha para iniciantes
+
+Uma série de capítulos que explicam IA **do zero, em linguagem simples e com analogias** — de "o que é IA?" até entender o que faz o ChatGPT funcionar. Sem fórmula assustadora.
+
+👉 **[Trilha completa: IA para iniciantes](./iniciantes)**
+
+| [1 · O que é IA](./iniciantes/01-o-que-e-ia.md) | [2 · Como aprende](./iniciantes/02-como-a-maquina-aprende.md) | [3 · Redes Neurais](./iniciantes/03-redes-neurais.md) | [4 · Convolucionais](./iniciantes/04-redes-convolucionais.md) | [5 · Recorrentes](./iniciantes/05-redes-recorrentes.md) | [6 · LLMs](./iniciantes/06-transformers-e-llms.md) |
+|---|---|---|---|---|---|
+
+---
+
 ## 🗺️ Mapa do laboratório
 
 | Domínio | Projeto | Stack | O que demonstra |
@@ -40,6 +51,7 @@ Cada pasta de domínio tem seu próprio `README` com contexto, como rodar e os c
 
 ```
 ai-lab/
+├── iniciantes/          # 🎓 Trilha de IA do zero (RN, CNN, RNN, LLM)
 ├── llm-agents/          # Agentes e integrações com LLM
 ├── machine-learning/    # Modelos supervisionados (ML.NET)
 ├── genetic-algorithms/  # Otimização e meta-heurísticas
