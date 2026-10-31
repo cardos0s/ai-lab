@@ -27,6 +27,7 @@ Uma série de capítulos que explicam IA **do zero, em linguagem simples e com a
 | Domínio | Projeto | Stack | O que demonstra |
 |---|---|---|---|
 | 🤖 **LLM Agents** | [Kart AI Coach](./llm-agents/kart-ai-coach) | TypeScript | Abstração multi-provider (Claude · Gemini · OpenAI), engenharia de prompt e análise de telemetria |
+| 🤖 **LLM Agents** | [WhatsApp Sales Bot](./llm-agents/whatsapp-sales-bot) | TypeScript · Claude · Evolution API | Esteira de venda de sites: prospecção no Google Maps, vendedor IA no WhatsApp com ferramentas, Pix próprio (BR Code) e geração da landing page |
 | 🧮 **Machine Learning** | [Crypto Trend Predictor](./machine-learning/crypto-trend-predictor) | C# · ML.NET | Classificação multiclasse (alta/baixa/estável) treinada sobre dados de mercado |
 | 🧬 **Algoritmos Genéticos** | [Knapsack / Mochila](./genetic-algorithms/knapsack) | Python | AG com seleção por roleta, crossover e mutação para o Problema da Mochila |
 | 👁️ **Visão Computacional** | [Eye Controlled Mouse](./computer-vision/eye-controlled-mouse) | Python · OpenCV · MediaPipe | Controle do cursor por rastreamento ocular em tempo real |

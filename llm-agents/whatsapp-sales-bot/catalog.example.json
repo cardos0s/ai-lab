@@ -1,0 +1,42 @@
+{
+  "produtos": [
+    {
+      "id": "landing",
+      "nome": "Landing Page Profissional",
+      "preco": 997,
+      "prazo_dias": 5,
+      "inclui": [
+        "Página única, responsiva (celular e computador)",
+        "Botão de WhatsApp e formulário de contato",
+        "Domínio próprio configurado (o registro do domínio é pago à parte, ~R$ 40/ano)",
+        "Hospedagem do primeiro ano",
+        "Configuração do perfil no Google (Google Meu Negócio)",
+        "SEO básico para aparecer nas buscas da cidade"
+      ],
+      "ideal_para": "advogados, clínicas, dentistas, prestadores de serviço locais"
+    },
+    {
+      "id": "institucional",
+      "nome": "Site Institucional (até 5 páginas)",
+      "preco": 1997,
+      "prazo_dias": 12,
+      "inclui": [
+        "Tudo da Landing Page",
+        "Até 5 páginas (Início, Sobre, Serviços, Blog, Contato)",
+        "Integração com Google Analytics",
+        "2 rodadas de ajustes"
+      ],
+      "ideal_para": "escritórios e empresas que querem passar mais autoridade"
+    }
+  ],
+  "extras": [
+    { "id": "manutencao", "nome": "Manutenção mensal (alterações + hospedagem)", "preco": 79, "recorrente": true }
+  ],
+  "politicas": {
+    "pagamento": "Pix à vista ou cartão em até 12x pelo link (com juros do banco). O trabalho começa após a confirmação do pagamento.",
+    "garantia": "Se não gostar da primeira versão, fazemos ajustes até ficar do seu jeito (dentro do escopo contratado).",
+    "observacoes_nicho": {
+      "advogado": "Sites de advocacia seguem o Provimento 205/2021 da OAB: comunicação sóbria, informativa, sem promessa de resultado e sem mercantilização. Nossos modelos já respeitam isso."
+    }
+  }
+}

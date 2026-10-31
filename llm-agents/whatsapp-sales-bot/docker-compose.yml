@@ -1,0 +1,37 @@
+# Sobe a Evolution API (WhatsApp) com Postgres e Redis.
+#   docker compose up -d
+#   Painel: http://localhost:8080/manager  (use a AUTHENTICATION_API_KEY para entrar)
+# Docs e versão atual da imagem: https://doc.evolution-api.com — fixe a tag em produção.
+services:
+  evolution:
+    image: evoapicloud/evolution-api:latest
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    environment:
+      SERVER_URL: http://localhost:8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:-troque-esta-chave}
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:evolution@postgres:5432/evolution?schema=public
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/6
+      # Webhook global → o bot (rodando na sua máquina/servidor na porta 3000)
+      WEBHOOK_GLOBAL_ENABLED: "true"
+      WEBHOOK_GLOBAL_URL: http://host.docker.internal:3000/webhook
+      WEBHOOK_EVENTS_MESSAGES_UPSERT: "true"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: [evolution_instances:/evolution/instances]
+    depends_on: [postgres, redis]
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: evolution
+      POSTGRES_DB: evolution
+    volumes: [pg_data:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+volumes:
+  evolution_instances:
+  pg_data:

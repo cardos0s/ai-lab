@@ -1,0 +1,22 @@
+{
+  "name": "whatsapp-sales-bot",
+  "version": "1.0.0",
+  "description": "Esteira automática de venda de sites: prospecção no Google Maps + vendedor IA no WhatsApp + Pix + geração da landing page",
+  "scripts": {
+    "start": "tsx --disable-warning=ExperimentalWarning src/cli.ts server",
+    "cli": "tsx --disable-warning=ExperimentalWarning src/cli.ts",
+    "typecheck": "tsc",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "type": "module"
+}
