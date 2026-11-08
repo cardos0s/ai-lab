@@ -32,7 +32,7 @@ Uma série de capítulos que explicam IA **do zero, em linguagem simples e com a
 | 👁️ **Visão Computacional** | [Eye Controlled Mouse](./computer-vision/eye-controlled-mouse) | Python · OpenCV · MediaPipe | Controle do cursor por rastreamento ocular em tempo real |
 | 🧠 **Redes Neurais** | [Perceptron](./neural-networks/perceptron) | C# · Markdown | Fundamentos do perceptron — artigo técnico e didático |
 | 🎲 **Simulação** | [World Cup 2026](./simulation/worldcup-2026) | Python · NumPy | Previsão da Copa por modelo Elo + Monte Carlo (48 seleções) |
-| 🖨️ **Impressão 3D** | [Brinco bovino com QR](./3d-printing/cattle-ear-tag) | Python · trimesh · shapely | Gerador paramétrico de brinco de vaca em 2 cores (QR, produtor, número e marca) em STL |
+| 🖨️ **Impressão 3D** | [Brinco bovino com QR](./3d-printing/cattle-ear-tag) | Python · trimesh · shapely | Gerador paramétrico de brinco de vaca em 2 cores (STL) com rebaixo para etiqueta de QR impressa (PDF) |
 
 ---
 

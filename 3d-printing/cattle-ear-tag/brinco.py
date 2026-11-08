@@ -1,14 +1,17 @@
 """
-Geometria do brinco bovino com QR code, para impressão 3D em duas cores.
+Geometria do brinco bovino, para impressão 3D em duas cores.
 
-O formato reproduz o brinco "bandeira" clássico: corpo retangular com cantos
-arredondados, ombros inclinados que afunilam num pescoço, furo com colar em
-relevo na ponta e uma pequena aba trapezoidal embaixo.
+O formato reproduz o brinco "bandeira" clássico: corpo com cantos arredondados,
+ombros inclinados que afunilam num pescoço, furo com colar na ponta e uma aba
+trapezoidal embaixo.
 
-Sobre a face de cima ficam, em relevo (cor 2):
-  - a marca (ex.: REBANHO) nos ombros;
-  - o nome do produtor numa faixa logo abaixo;
-  - o QR code à esquerda e o número da vaca à direita.
+Na face de cima ficam, em relevo (cor 2):
+  - uma moldura fina acompanhando a borda;
+  - o ícone de vaca e a marca (ex.: REBANHO) nos ombros;
+  - o nome do produtor;
+  - o número do animal;
+  - um aro em volta do rebaixo onde se cola a etiqueta de papel com o QR code
+    (gerada à parte, em PDF, por etiquetas.py).
 
 Tudo é desenhado em 2D com shapely (milímetros, eixo Y apontando para o furo)
 e depois extrudado com trimesh.
@@ -16,11 +19,10 @@ e depois extrudado com trimesh.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-import qrcode
 import trimesh
 from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
@@ -29,23 +31,9 @@ from shapely.geometry import MultiPolygon, Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-# Fontes em negrito procuradas, em ordem, quando --fonte não é informado.
-FONTES_PADRAO = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-    "C:/Windows/Fonts/arialbd.ttf",
-    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-    "/Library/Fonts/Arial Bold.ttf",
-]
-
-NIVEIS_ECC = {
-    "L": qrcode.constants.ERROR_CORRECT_L,
-    "M": qrcode.constants.ERROR_CORRECT_M,
-    "Q": qrcode.constants.ERROR_CORRECT_Q,
-    "H": qrcode.constants.ERROR_CORRECT_H,
-}
+PASTA_FONTES = Path(__file__).resolve().parent / "fontes"
+FONTE_TITULO = PASTA_FONTES / "Inter-ExtraBold.otf"   # número, marca
+FONTE_TEXTO = PASTA_FONTES / "Inter-Bold.otf"         # nome, rótulos
 
 
 # --------------------------------------------------------------------------- #
@@ -72,7 +60,29 @@ class Dimensoes:
     raio_ombro: float = 12.0         # transição lateral -> ombro
     raio_pescoco: float = 2.5        # transição ombro -> pescoço (côncava)
     raio_aba: float = 1.5
-    margem: float = 3.0              # distância mínima dos detalhes até a borda
+
+    # Rebaixo para a etiqueta do QR code
+    bolso_lado: float = 27.0
+    bolso_profundidade: float = 0.6
+    bolso_raio: float = 2.5
+    folga_etiqueta: float = 0.5      # etiqueta = bolso - 2 * folga
+    aro: float = 1.0                 # largura do aro em relevo em volta do bolso
+
+    # Moldura que acompanha a borda
+    moldura_recuo: float = 2.2
+    moldura_largura: float = 0.8
+
+    @property
+    def etiqueta_lado(self) -> float:
+        return self.bolso_lado - 2 * self.folga_etiqueta
+
+    @property
+    def etiqueta_raio(self) -> float:
+        return max(self.bolso_raio - self.folga_etiqueta, 0.5)
+
+    @property
+    def comprimento(self) -> float:
+        return self.y_furo + self.largura_pescoco / 2 + self.aba_altura
 
 
 @dataclass
@@ -82,15 +92,9 @@ class Conteudo:
     numero: str = "0001"
     produtor: str = "Davi Cardoso"
     marca: str = "REBANHO"
-    qr_dados: str | None = None      # None -> usa o texto padrão abaixo
-    qr_ecc: str = "M"
-
-    def texto_qr(self) -> str:
-        if self.qr_dados is not None:
-            return self.qr_dados.format(
-                numero=self.numero, produtor=self.produtor, marca=self.marca
-            )
-        return f"{self.marca}\nProdutor: {self.produtor}\nVaca: {self.numero}"
+    rotulo_numero: str = "Nº"        # texto pequeno acima do número ("" = sem)
+    moldura: bool = True
+    icone: bool = True
 
 
 # --------------------------------------------------------------------------- #
@@ -156,9 +160,7 @@ def contorno(d: Dimensoes) -> Polygon:
         ((-hw, 0.0), d.raio_canto),
         ((-at, 0.0), 1.0),
     ]
-    pontos = [v[0] for v in vertices]
-    raios = [v[1] for v in vertices]
-    return Polygon(_arredondar(pontos, raios))
+    return Polygon(_arredondar([v[0] for v in vertices], [v[1] for v in vertices]))
 
 
 def placa(d: Dimensoes) -> BaseGeometry:
@@ -169,6 +171,51 @@ def placa(d: Dimensoes) -> BaseGeometry:
 def colar(d: Dimensoes) -> BaseGeometry:
     externo = Point(0, d.y_furo).buffer(d.diametro_colar / 2, 64)
     return externo.difference(Point(0, d.y_furo).buffer(d.diametro_furo / 2, 64))
+
+
+def quadrado_arredondado(cx: float, cy: float, lado: float, raio: float) -> Polygon:
+    meio = lado / 2 - raio
+    return box(cx - meio, cy - meio, cx + meio, cy + meio).buffer(raio, 32)
+
+
+def moldura(d: Dimensoes) -> BaseGeometry:
+    """Linha fina paralela à borda; fecha no pescoço, logo abaixo do colar."""
+    y_corte = d.y_furo - d.diametro_colar / 2 - 2.5
+    regiao = contorno(d).intersection(box(-d.largura, 0, d.largura, y_corte))
+    raio = 1.5
+    externa = regiao.buffer(-d.moldura_recuo).buffer(-raio).buffer(raio)
+    return externa.difference(externa.buffer(-d.moldura_largura))
+
+
+# --------------------------------------------------------------------------- #
+# Ícone
+# --------------------------------------------------------------------------- #
+def _elipse(cx: float, cy: float, rx: float, ry: float, angulo: float = 0.0) -> BaseGeometry:
+    e = affinity.scale(Point(0, 0).buffer(1, 64), rx, ry)
+    return affinity.translate(affinity.rotate(e, angulo, origin=(0, 0)), cx, cy)
+
+
+def _chifre(lado: int) -> BaseGeometry:
+    """Chifre afinando ao longo de uma curva de Bézier quadrática."""
+    p0, p1, p2 = np.array([0.26, 0.46]), np.array([0.70, 0.52]), np.array([0.64, 0.92])
+    partes = []
+    for t in np.linspace(0, 1, 40):
+        x, y = (1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t**2 * p2
+        partes.append(Point(x * lado, y).buffer(0.13 * (1 - t) + 0.035 * t, 32))
+    return unary_union(partes)
+
+
+def icone_vaca() -> BaseGeometry:
+    """Cabeça de vaca de frente, desenhada só com formas simples."""
+    rosto = Polygon([(-0.34, 0.42), (0.34, 0.42), (0.20, -0.36), (-0.20, -0.36)]).buffer(0.21, 32)
+    focinho = _elipse(0, -0.50, 0.36, 0.25)
+    orelhas = [_elipse(s * 0.68, 0.24, 0.27, 0.12, -22 * s) for s in (-1, 1)]
+    cabeca = unary_union([rosto, *orelhas, _chifre(-1), _chifre(1)])
+    cabeca = cabeca.difference(focinho.buffer(0.075))             # sulco do focinho
+    cabeca = cabeca.difference(unary_union([Point(s * 0.19, 0.10).buffer(0.075, 32)
+                                            for s in (-1, 1)]))    # olhos
+    narinas = unary_union([_elipse(s * 0.15, -0.52, 0.075, 0.095) for s in (-1, 1)])
+    return unary_union([cabeca, focinho.difference(narinas)])
 
 
 # --------------------------------------------------------------------------- #
@@ -221,11 +268,10 @@ def _contornos_para_geometria(contornos: list[list[tuple[float, float]]]) -> Bas
     """Monta o glifo pela regra de enrolamento: maiores primeiro, furos subtraem."""
     aneis = []
     for pts in contornos:
-        poly = Polygon(pts)
         x, y = np.asarray(pts).T
         area_assinada = 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
         if abs(area_assinada) > 1e-9:
-            aneis.append((abs(area_assinada), area_assinada > 0, poly.buffer(0)))
+            aneis.append((abs(area_assinada), area_assinada > 0, Polygon(pts).buffer(0)))
     if not aneis:
         return Polygon()
     aneis.sort(key=lambda a: a[0], reverse=True)
@@ -237,15 +283,18 @@ def _contornos_para_geometria(contornos: list[list[tuple[float, float]]]) -> Bas
 
 
 class Fonte:
-    def __init__(self, caminho: str | Path | None = None):
-        self.caminho = Path(caminho) if caminho else _achar_fonte()
+    def __init__(self, caminho: str | Path):
+        self.caminho = Path(caminho)
         self._ttf = TTFont(str(self.caminho))
         self._glifos = self._ttf.getGlyphSet()
         self._cmap = self._ttf.getBestCmap()
         self.upm = self._ttf["head"].unitsPerEm
 
     def texto(self, texto: str, espacamento: float = 0.0) -> BaseGeometry:
-        """Geometria do texto em unidades da fonte (1 em = upm)."""
+        """Geometria do texto em unidades da fonte (1 em = upm).
+
+        espacamento: espaço extra entre letras, em frações de em.
+        """
         partes = []
         x = 0.0
         for ch in texto:
@@ -262,116 +311,126 @@ class Fonte:
         return unary_union(partes)
 
 
-def _achar_fonte() -> Path:
-    for caminho in FONTES_PADRAO:
-        if Path(caminho).is_file():
-            return Path(caminho)
-    raise FileNotFoundError(
-        "Nenhuma fonte em negrito encontrada. Informe uma com --fonte "
-        "(ex.: --fonte C:/Windows/Fonts/arialbd.ttf)."
-    )
+@dataclass
+class Fontes:
+    titulo: Fonte = field(default_factory=lambda: Fonte(FONTE_TITULO))
+    texto: Fonte = field(default_factory=lambda: Fonte(FONTE_TEXTO))
 
 
 def encaixar(geom: BaseGeometry, caixa: tuple[float, float, float, float],
-             esticar_max: float = 1.0) -> BaseGeometry:
-    """Escala a geometria para caber na caixa (x0, y0, x1, y1) e centraliza.
+             esticar_max: float = 1.0, alinhar: str = "centro") -> BaseGeometry:
+    """Escala a geometria para caber na caixa (x0, y0, x1, y1).
 
     esticar_max > 1 permite alongar na vertical (números altos e estreitos,
     como nos brincos comerciais) quando a largura é o fator limitante.
+    alinhar: "centro" ou "base" (encosta na parte de baixo da caixa).
     """
     x0, y0, x1, y1 = caixa
     gx0, gy0, gx1, gy1 = geom.bounds
     sx = (x1 - x0) / (gx1 - gx0)
     sy = (y1 - y0) / (gy1 - gy0)
     s = min(sx, sy)
-    escala_y = min(sy, s * esticar_max)
-    g = affinity.scale(geom, xfact=s, yfact=escala_y, origin=(0, 0))
+    g = affinity.scale(geom, xfact=s, yfact=min(sy, s * esticar_max), origin=(0, 0))
     gx0, gy0, gx1, gy1 = g.bounds
-    return affinity.translate(
-        g, xoff=(x0 + x1) / 2 - (gx0 + gx1) / 2, yoff=(y0 + y1) / 2 - (gy0 + gy1) / 2
-    )
+    dy = (y0 - gy0) if alinhar == "base" else (y0 + y1) / 2 - (gy0 + gy1) / 2
+    return affinity.translate(g, xoff=(x0 + x1) / 2 - (gx0 + gx1) / 2, yoff=dy)
+
+
+def texto_altura(fonte: Fonte, texto: str, altura: float, centro: tuple[float, float],
+                 espacamento: float = 0.0, largura_max: float | None = None) -> BaseGeometry:
+    """Texto com a altura das maiúsculas fixa, centralizado; encolhe se passar da largura."""
+    g = fonte.texto(texto, espacamento)
+    _, gy0, _, gy1 = g.bounds
+    s = altura / (gy1 - gy0)
+    g = affinity.scale(g, xfact=s, yfact=s, origin=(0, 0))
+    gx0, gy0, gx1, gy1 = g.bounds
+    if largura_max is not None and gx1 - gx0 > largura_max:
+        k = largura_max / (gx1 - gx0)
+        g = affinity.scale(g, xfact=k, yfact=k, origin=(0, 0))
+        gx0, gy0, gx1, gy1 = g.bounds
+    return affinity.translate(g, xoff=centro[0] - (gx0 + gx1) / 2, yoff=centro[1] - (gy0 + gy1) / 2)
 
 
 # --------------------------------------------------------------------------- #
-# QR code
-# --------------------------------------------------------------------------- #
-def matriz_qr(dados: str, ecc: str = "M") -> list[list[bool]]:
-    qr = qrcode.QRCode(error_correction=NIVEIS_ECC[ecc.upper()], border=0, box_size=1)
-    qr.add_data(dados)
-    qr.make(fit=True)
-    return qr.get_matrix()
-
-
-def qr_geometria(matriz: list[list[bool]], x0: float, y0: float, lado: float) -> BaseGeometry:
-    """Módulos escuros do QR como polígonos; (x0, y0) = canto inferior esquerdo."""
-    n = len(matriz)
-    m = lado / n
-    quadrados = [
-        box(x0 + c * m, y0 + (n - 1 - r) * m, x0 + (c + 1) * m, y0 + (n - r) * m)
-        for r, linha in enumerate(matriz)
-        for c, escuro in enumerate(linha)
-        if escuro
-    ]
-    # Um respiro de 0,01 mm une módulos que só se tocam pela quina,
-    # evitando arestas não-manifold no STL.
-    return unary_union(quadrados).buffer(0.01, join_style="mitre")
-
-
-# --------------------------------------------------------------------------- #
-# Layout dos detalhes
+# Layout
 # --------------------------------------------------------------------------- #
 @dataclass
 class Layout:
-    marca: BaseGeometry
-    produtor: BaseGeometry
-    numero: BaseGeometry
-    qr: BaseGeometry
-    qr_modulos: int
-    qr_modulo_mm: float
+    relevos: dict[str, BaseGeometry]   # tudo que sobe na cor 2
+    bolso: Polygon                     # rebaixo da etiqueta
+    etiqueta: Polygon                  # onde a etiqueta de papel fica
 
     def detalhes(self) -> BaseGeometry:
-        return unary_union([self.marca, self.produtor, self.numero, self.qr])
+        return unary_union([g for g in self.relevos.values() if not g.is_empty])
 
 
-def montar_layout(d: Dimensoes, c: Conteudo, fonte: Fonte) -> Layout:
+def montar_layout(d: Dimensoes, c: Conteudo, fontes: Fontes) -> Layout:
+    k = d.largura / 72.0                      # o layout foi pensado para 72 mm
     hw = d.largura / 2
-    mg = d.margem
-
-    # Marca nos ombros: a largura útil diminui conforme sobe.
-    y0_marca = d.altura_corpo + 1.0
-    altura_marca = 6.5
-    y1_marca = y0_marca + altura_marca
+    borda = d.moldura_recuo + d.moldura_largura + 1.6 * k   # respiro depois da moldura
     inclinacao = (hw - d.largura_pescoco / 2) / (d.y_pescoco - d.altura_corpo)
-    meia_largura = hw - (y1_marca - d.altura_corpo) * inclinacao - mg
-    marca = encaixar(fonte.texto(c.marca.upper(), 0.02),
-                     (-meia_largura, y0_marca, meia_largura, y1_marca))
 
-    # Produtor numa faixa logo abaixo dos ombros.
-    y1_prod = d.altura_corpo - 3.0
-    y0_prod = y1_prod - 5.0
-    produtor = encaixar(fonte.texto(c.produtor.upper(), 0.02),
-                        (-hw + mg + 2, y0_prod, hw - mg - 2, y1_prod))
+    def meia_largura_ombro(y: float) -> float:
+        return hw - max(y - d.altura_corpo, 0) * inclinacao - borda
 
-    # QR à esquerda, quadrado, centralizado na altura que sobra.
-    altura_livre = y0_prod - 3.0 - mg
-    lado = min(altura_livre, d.largura / 2 - mg - 1.0)
-    matriz = matriz_qr(c.texto_qr(), c.qr_ecc)
-    qr_x0 = -hw + mg
-    qr_y0 = mg + (altura_livre - lado) / 2
-    qr = qr_geometria(matriz, qr_x0, qr_y0, lado)
+    relevos: dict[str, BaseGeometry] = {}
+    if c.moldura:
+        relevos["moldura"] = moldura(d)
 
-    # Número à direita do QR, alto e estreito como nos brincos comerciais.
-    numero = encaixar(fonte.texto(c.numero, 0.04),
-                      (qr_x0 + lado + 3.0, qr_y0, hw - mg, qr_y0 + lado),
-                      esticar_max=1.6)
+    # Ícone na ponta dos ombros, marca logo abaixo.
+    y_marca = d.altura_corpo + 3.2 * k
+    alt_marca = 4.6 * k
+    relevos["marca"] = texto_altura(
+        fontes.titulo, c.marca.upper(), alt_marca, (0, y_marca), espacamento=0.16,
+        largura_max=2 * meia_largura_ombro(y_marca + alt_marca / 2))
+    if c.icone:
+        y0_icone = y_marca + alt_marca / 2 + 2.4 * k
+        alt_icone = 10.5 * k
+        lim = meia_largura_ombro(y0_icone + alt_icone)
+        relevos["icone"] = encaixar(icone_vaca(), (-lim, y0_icone, lim, y0_icone + alt_icone))
 
-    return Layout(marca, produtor, numero, qr, len(matriz), lado / len(matriz))
+    # Nome do produtor entre a marca e o bloco de baixo.
+    y_nome = d.altura_corpo - 6.6 * k
+    relevos["produtor"] = texto_altura(
+        fontes.texto, c.produtor.upper(), 3.3 * k, (0, y_nome), espacamento=0.10,
+        largura_max=d.largura - 2 * borda)
+
+    # Bloco de baixo: bolso da etiqueta à esquerda, número à direita.
+    topo_bloco = y_nome - 3.3 * k / 2 - 4.6 * k
+    base_bloco = 5.6 * k
+    externo = d.bolso_lado + 2 * d.aro
+    cx = -hw + borda + externo / 2
+    cy = (topo_bloco + base_bloco) / 2
+    bolso = quadrado_arredondado(cx, cy, d.bolso_lado, d.bolso_raio)
+    relevos["aro"] = bolso.buffer(d.aro, 32).difference(bolso)
+    etiqueta = quadrado_arredondado(cx, cy, d.etiqueta_lado, d.etiqueta_raio)
+
+    # O número ocupa a largura livre; o rótulo fica logo acima dele e o
+    # conjunto é centralizado na altura do bolso.
+    x0_num = cx + externo / 2 + 3.0 * k
+    x1_num = hw - borda
+    alt_rot = 3.0 * k if c.rotulo_numero else 0.0
+    vao = 2.2 * k if c.rotulo_numero else 0.0
+    numero = encaixar(fontes.titulo.texto(c.numero, 0.03),
+                      (x0_num, cy - externo / 2, x1_num, cy + externo / 2 - alt_rot - vao),
+                      esticar_max=1.45)
+    _, ny0, _, ny1 = numero.bounds
+    numero = affinity.translate(numero, yoff=cy - (ny0 + ny1 + alt_rot + vao) / 2)
+    relevos["numero"] = numero
+    if c.rotulo_numero:
+        nx0, _, nx1, ny1 = numero.bounds
+        relevos["rotulo"] = texto_altura(
+            fontes.texto, c.rotulo_numero.upper(), alt_rot,
+            ((nx0 + nx1) / 2, ny1 + vao + alt_rot / 2), espacamento=0.12,
+            largura_max=nx1 - nx0)
+
+    return Layout(relevos, bolso, etiqueta)
 
 
 # --------------------------------------------------------------------------- #
 # 3D
 # --------------------------------------------------------------------------- #
-def _poligonos(geom: BaseGeometry) -> list[Polygon]:
+def poligonos(geom: BaseGeometry) -> list[Polygon]:
     if isinstance(geom, Polygon):
         return [] if geom.is_empty else [geom]
     if isinstance(geom, MultiPolygon):
@@ -380,7 +439,7 @@ def _poligonos(geom: BaseGeometry) -> list[Polygon]:
 
 
 def extrudar(geom: BaseGeometry, z0: float, altura: float) -> trimesh.Trimesh:
-    malhas = [trimesh.creation.extrude_polygon(p, altura) for p in _poligonos(geom)]
+    malhas = [trimesh.creation.extrude_polygon(p, altura) for p in poligonos(geom)]
     malha = trimesh.util.concatenate(malhas)
     malha.apply_translation([0, 0, z0])
     return malha
@@ -388,70 +447,46 @@ def extrudar(geom: BaseGeometry, z0: float, altura: float) -> trimesh.Trimesh:
 
 @dataclass
 class Brinco:
-    base: trimesh.Trimesh       # placa + colar (cor 1)
-    detalhes: trimesh.Trimesh   # textos + QR em relevo (cor 2)
+    base: trimesh.Trimesh       # placa + colar, com o rebaixo (cor 1)
+    detalhes: trimesh.Trimesh   # moldura, textos, ícone e aro (cor 2)
     layout: Layout
     dimensoes: Dimensoes
+    deslocamento: tuple[float, float]   # (dx, dy) aplicado para centralizar no STL
 
     def peca_unica(self) -> trimesh.Trimesh:
         """Base + detalhes fundidos, para impressão em uma cor com troca na altura."""
         return trimesh.boolean.union([self.base, self.detalhes], engine="manifold")
 
 
-def gerar_brinco(d: Dimensoes, c: Conteudo, fonte: Fonte) -> Brinco:
-    layout = montar_layout(d, c, fonte)
+def gerar_brinco(d: Dimensoes, c: Conteudo, fontes: Fontes | None = None) -> Brinco:
+    fontes = fontes or Fontes()
+    layout = montar_layout(d, c, fontes)
 
+    # Conferências: nada sai da borda nem invade a moldura ou o bolso.
     det2d = layout.detalhes()
-    area_util = contorno(d).buffer(-0.8)
-    fora = det2d.difference(area_util).area
+    fora = det2d.difference(contorno(d).buffer(-0.8)).area
     if fora > 1e-3:
-        raise ValueError(f"Detalhes saem da área do brinco ({fora:.2f} mm²). Reduza o conteúdo.")
+        raise ValueError(f"Os detalhes saem da borda do brinco ({fora:.2f} mm²). "
+                         "Encurte o texto ou aumente --largura.")
+    conteudo = unary_union([g for nome, g in layout.relevos.items() if nome not in ("moldura", "aro")])
+    if c.moldura and conteudo.intersection(layout.relevos["moldura"].buffer(0.6)).area > 1e-3:
+        raise ValueError("Os textos encostam na moldura. Encurte o texto ou use --sem-moldura.")
+    if conteudo.intersection(layout.bolso.buffer(d.aro + 0.6)).area > 1e-3:
+        raise ValueError("Os textos invadem o espaço da etiqueta do QR.")
 
     sobra = 0.2  # sobreposição para a união booleana não ter faces coplanares
-    base = trimesh.boolean.union(
+    placa_3d = trimesh.boolean.union(
         [extrudar(placa(d), 0.0, d.espessura),
          extrudar(colar(d), d.espessura - sobra, d.altura_colar + sobra)],
         engine="manifold",
     )
+    rebaixo = extrudar(layout.bolso, d.espessura - d.bolso_profundidade, d.bolso_profundidade + 1.0)
+    base = trimesh.boolean.difference([placa_3d, rebaixo], engine="manifold")
     detalhes = extrudar(det2d, d.espessura, d.relevo)
 
     # Centraliza no XY pelo contorno, base em Z = 0.
     x0, y0, x1, y1 = contorno(d).bounds
-    deslocamento = [-(x0 + x1) / 2, -(y0 + y1) / 2, 0.0]
-    base.apply_translation(deslocamento)
-    detalhes.apply_translation(deslocamento)
-    return Brinco(base, detalhes, layout, d)
-
-
-# --------------------------------------------------------------------------- #
-# Prévia 2D
-# --------------------------------------------------------------------------- #
-def previa_png(brinco: Brinco, caminho: str | Path, px_por_mm: float = 10.0,
-               cor_base=(232, 205, 0), cor_detalhe=(20, 20, 20)) -> None:
-    """Desenha a vista de cima (como sai da impressora) num PNG."""
-    from PIL import Image, ImageDraw
-
-    d = brinco.dimensoes
-    x0, y0, x1, y1 = contorno(d).bounds
-    margem = 6.0
-    w = int((x1 - x0 + 2 * margem) * px_por_mm)
-    h = int((y1 - y0 + 2 * margem) * px_por_mm)
-    img = Image.new("RGB", (w, h), (52, 54, 62))
-    desenho = ImageDraw.Draw(img)
-
-    def px(pts):
-        return [((x - x0 + margem) * px_por_mm, (y1 + margem - y) * px_por_mm) for x, y in pts]
-
-    def pintar(geom, cor, fundo):
-        # Maiores primeiro: um polígono dentro do furo de outro (ex.: o centro
-        # dos marcadores do QR) é pintado depois e não é apagado.
-        for p in sorted(_poligonos(geom), key=lambda p: Polygon(p.exterior).area, reverse=True):
-            desenho.polygon(px(p.exterior.coords), fill=cor)
-            for furo in p.interiors:
-                desenho.polygon(px(furo.coords), fill=fundo)
-
-    fundo = (52, 54, 62)
-    pintar(placa(d), cor_base, fundo)
-    pintar(colar(d), tuple(int(v * 0.8) for v in cor_base), fundo)
-    pintar(brinco.layout.detalhes(), cor_detalhe, cor_base)
-    img.save(caminho)
+    dx, dy = -(x0 + x1) / 2, -(y0 + y1) / 2
+    base.apply_translation([dx, dy, 0])
+    detalhes.apply_translation([dx, dy, 0])
+    return Brinco(base, detalhes, layout, d, (dx, dy))
